@@ -18,4 +18,4 @@ Pillow>=10.0
 certifi
 # word timestamps for AI titles + Shorts cut from the long vlogs (CPU)
 faster-whisper>=1.0
-opencv-python-headless>=4.8
+opencv-python-headless>=4.8,<5  # OpenCV 5 dropped cv2.CascadeClassifier (thumbnail face finder broke 19 Dec)
