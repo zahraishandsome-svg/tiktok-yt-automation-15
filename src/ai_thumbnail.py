@@ -240,6 +240,16 @@ def limits(style=None) -> dict:
 
 
 def face_times(video: Path, dur: float, want: int = 4, step: float = 2.0):
+    """Optional helper. Any library error here must never stop the thumbnail
+    (19 Dec 2026: OpenCV 5 removed cv2.CascadeClassifier and every AI thumbnail failed)."""
+    try:
+        return _face_times(video, dur, want, step)
+    except Exception as e:  # noqa: BLE001
+        print(f"thumbnails: face finder skipped ({type(e).__name__}: {e})")
+        return []
+
+
+def _face_times(video: Path, dur: float, want: int = 4, step: float = 2.0):
     """Seconds where a big, sharp, frontal face is on screen (OpenCV), best first, >= 12 s apart.
     For vlogs where the creator's clear face is rare (manual runs had to hunt for it by hand)."""
     try:
