@@ -1,0 +1,70 @@
+# TikTok to YouTube Channel Pairs
+
+channels:
+  - id: channel_5
+    # Owner 2026-12-19: "Caitlin midwife wala channel bhi cloud pr chalna chahye". Moved from the laptop
+    # (manual Studio uploads 18 Dec) to this repo. YouTube "caitlin midwife mom" (ex Hailey Allissia, same
+    # channel and token as the old repo -3 channel_5, which stays disabled).
+    tiktok_username: "caitlin.midwife.mom"
+    youtube_channel_name: "caitlin midwife mom"
+    google_credentials_file: "credentials/channel_5_client_secret.json"
+    oauth_token_file: "tokens/channel_5_token.json"
+    videos_per_day: 2
+    description_footer: ""
+    default_tags:
+      - mom life
+      - midwife
+      - working mom
+      - funny
+      - nurse life
+    youtube_category_id: "22"
+    enabled: true
+    ai_longform_metadata: English
+    # long videos: Claude also reads what she says (faster-whisper) - the truth about the story
+    ai_meta_transcript: true
+    max_retry_days: 7
+    shorts_max_seconds: 180
+    # Owner 2026-12-18: 1 SHORT + 1 LONG a day, only clips with GOOD views that are RELATABLE (checked by AI).
+    # Slot 1 = LONG (17:30 UTC = 22:30 PKT, 12:30 PM ET), slot 2 = SHORT (15:45 UTC = 20:45 PKT, 10:45 AM ET).
+    # Recent viral first (last 30 days, Short >= 200K, long >= 150K, newest first); when none is left the
+    # all-time most viewed above the 100K floor - never below. Adverts dropped by caption words + Claude.
+    upload_mode: viral_long_short
+    viral:
+      slot_kinds: {1: long, 2: short}
+      recent_days: 30
+      long_min_views: 150000
+      short_min_views: 200000
+      floor_views: 100000
+      short_min_seconds: 10
+    # extra advert words for this creator (baby/pump brands she is paid by, disguised "l•i•n•k in b•i•o")
+    ad_words: "momcozy|breast ?pump|\\bpump\\b|amazon|l•i•n•k|b•i•o|get yours|shop my|giveaway|\\beufy\\b|\\belvie\\b|\\bwillow\\b|spectra|bellababy|frida|\\bad \\||\\| ad\\b"
+    # promo codes in capitals like BFMBP15EUFY (letters + digits, 6+ characters)
+    ad_promo_codes: true
+    source_catalog: data/source_catalog_caitlin.midwife.mom.json
+    max_download_candidates: 6
+    ai_niche: >-
+      caitlin midwife mom: Caitlin, a US certified nurse-midwife and mom of two little kids (a toddler boy
+      and a baby). Her clips: 24-hour hospital shift vlogs and hospital FOOD REVIEWS, vlogmas, funny things
+      her toddler says, mom life with her own mom, working-mom chaos. Audience: US moms, working parents,
+      nurses. A clip is worth uploading only when it is RELATABLE for them and has a hook in the first 2-3
+      seconds and a clear payoff. SHORT title: our own English hook from the clip (her on-screen text /
+      caption), like "I'm an adult with 2 kids and my mom is STILL in charge of my lunch" or "POV: you were
+      just born but you have a toddler brother", then 1 emoji, 2 hashtags (#momlife #workingmom #toddlerlife
+      #midwife #funny ...) and #shorts, under 100 characters. Short DESCRIPTION: 1-2 lines in her voice, a
+      comment question, "Subscribe for more mom + midwife life!", last line 5 hashtags. LONG title like the
+      niche's top vlogs: FORMAT WORDS in caps + the most specific TRUE detail in *asterisks* in lowercase,
+      e.g. "24 HOUR HOSPITAL FOOD REVIEW as a MIDWIFE *the ribs had almost no meat*", "24 HOUR SHIFT AS A
+      MIDWIFE *three babies before lunch*", 45-90 characters, no hashtags, caps for the format words only
+      (this overrides the general no-ALL-CAPS rule). Long DESCRIPTION: first person, 2-4 short lines of
+      what happens (true facts only), one line inviting comments and subscribing, last line 5 hashtags
+      (#hospitalfood #midwife #dayinmylife #momlife #nurselife ...). No links, no codes, under 600 characters.
+      Never a patient's name or details.
+    ai_skip_rules: >-
+      politics or religion; a news or opinion rant; graphic birth or medical footage; a patient's face or
+      patient details; a sad or heavy topic (loss, illness, grief); a clip that needs context to make sense
+      (part 2, an update, a stitch or reply to another video); a product haul, brand deal or "Amazon finds"
+    thumbnail_style: us_mom_midwife_vlog
+    repost_fallback: false
+    slot_publish_times_utc:
+      1: "17:30"   # LONG, 12:30 PM ET
+      2: "15:45"   # SHORT, 10:45 AM ET
