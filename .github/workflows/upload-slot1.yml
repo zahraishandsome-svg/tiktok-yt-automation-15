@@ -30,7 +30,7 @@ jobs:
         run: |
           echo "LOG_LEVEL=INFO" >> .env
           if [ "${{ github.event.inputs.dry_run }}" = "true" ]; then echo "DRY_RUN=true" >> .env; else echo "DRY_RUN=false" >> .env; fi
-      - name: Run slot 1 (episode of several vlogs; Claude plans, checks, writes the texts)
+      - name: Run slot 1 (pick + Claude check/title + upload)
         env:
           # Claude supervises the pick, title and description: API key first, then the subscription;
           # neither -> nothing is uploaded (owner 2026-12-19)
@@ -38,7 +38,7 @@ jobs:
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
           YT_API_KEY: ${{ secrets.YT_API_KEY }}      # live views of our own uploads, for the choice (smart_choice.py)
           IGNORE_PLANNED: ${{ github.event.inputs.ignore_planned }}
-        run: python episode.py --channel channel_5 --slot 1
+        run: python run.py --slot 1 --channel channel_5
       - name: AI thumbnail for the new long video
         if: always()
         continue-on-error: true

@@ -49,14 +49,6 @@ channels:
     youtube_channel_id: "UC79uNqRCHm_cEWE_TsZnjAg"
     smart_candidates: 8          # Shorts compared per run
     smart_candidates_long: 5     # long videos compared per run
-    # ---- One long EPISODE a day (owner 2026-12-24: the 4,000 watch hours should come from the long videos): episode.py joins
-    # 2-5 unused vlogs on one theme to 15-25 minutes with chapters. No good episode = one single vlog as before.
-    episode:
-      min_minutes: 15
-      max_minutes: 25
-      clip_min_seconds: 100
-      clip_max_seconds: 900
-      floor_views: 100000        # when those are nearly used up, 40% of it
     # These go first, in this order (still checked for adverts). Uploaded ones are passed over; add new ids on top.
     next_clips:
       short:
