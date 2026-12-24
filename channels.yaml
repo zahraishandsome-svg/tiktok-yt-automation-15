@@ -9,7 +9,7 @@ channels:
     youtube_channel_name: "caitlin midwife mom"
     google_credentials_file: "credentials/channel_5_client_secret.json"
     oauth_token_file: "tokens/channel_5_token.json"
-    videos_per_day: 2
+    videos_per_day: 3
     description_footer: ""
     default_tags:
       - mom life
@@ -24,13 +24,14 @@ channels:
     ai_meta_transcript: true
     max_retry_days: 7
     shorts_max_seconds: 180
-    # Owner 2026-12-18: 1 SHORT + 1 LONG a day, only clips with GOOD views that are RELATABLE (checked by AI).
+    # Owner 2026-12-24: 2 SHORTS + 1 LONG a day (was 1 + 1 since 18 Dec). Slot 3 = the second Short, 21:00 UTC = 4 PM ET.
+    # Owner 2026-12-18: only clips with GOOD views that are RELATABLE (checked by AI).
     # Slot 1 = LONG (17:30 UTC = 22:30 PKT, 12:30 PM ET), slot 2 = SHORT (15:45 UTC = 20:45 PKT, 10:45 AM ET).
     # Recent viral first (last 30 days, Short >= 200K, long >= 150K, newest first); when none is left the
     # all-time most viewed above the 100K floor - never below. Adverts dropped by caption words + Claude.
     upload_mode: viral_long_short
     viral:
-      slot_kinds: {1: long, 2: short}
+      slot_kinds: {1: long, 2: short, 3: short}
       recent_days: 30
       long_min_views: 150000
       short_min_views: 200000
@@ -107,3 +108,4 @@ channels:
     slot_publish_times_utc:
       1: "17:30"   # LONG, 12:30 PM ET
       2: "15:45"   # SHORT, 10:45 AM ET
+      3: "21:00"   # SHORT, 4 PM ET

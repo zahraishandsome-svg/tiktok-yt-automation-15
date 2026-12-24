@@ -52,7 +52,7 @@ def main() -> None:
         epilog=__doc__,
     )
     parser.add_argument(
-        "--slot", type=int, choices=[1, 2], default=None,
+        "--slot", type=int, choices=[1, 2, 3], default=None,
         help="Upload slot: 1=first daily upload, 2=second daily upload",
     )
     parser.add_argument(
