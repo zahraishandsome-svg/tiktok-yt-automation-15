@@ -60,6 +60,7 @@ def run_channel(channel: Dict[str, Any], slot: int, dry_run: bool = False) -> Di
               youtube_url_longform, error}
     Never raises — all exceptions are caught and returned in the result dict.
     """
+    channel = {**channel, "_dry_run": dry_run}      # smart_choice keeps no verdicts of a trial run
     channel_id = channel["id"]
     upload_mode = channel.get("upload_mode", "short_only")
 
@@ -1282,6 +1283,20 @@ def _pick_viral_long_short(channel: Dict[str, Any], slot: int,
         return {**e, "url": r.get("tiktok_url") or e.get("url"),
                 "title": r.get("tiktok_title") or e.get("title")}
 
+    if channel.get("smart_pick"):
+        # owner 2026-12-24: Claude compares the strongest clips instead of taking the most viewed one
+        from . import smart_choice
+        video = smart_choice.pick(
+            channel, slot, kind, list(pool.values()),
+            fits=lambda e: (_kind_ok(kind, e.get("duration"), cfg, max_short)
+                            and (e.get("view_count") or 0) >= cfg["floor_views"]),
+            is_ad_caption=lambda text: _caption_is_ad(channel, text), exclude_ids=exclude_ids)
+        if video is None:
+            logger.info("[%s] slot %d: no suitable %s clip left", channel_id, slot, kind)
+        elif not channel.get("_dry_run"):
+            db.record_video_seen(channel_id, video, format_type="longform" if kind == "long" else "short")
+        return video
+
     posted = {str(x) for x in db.get_posted_video_ids(channel_id, upload_mode="viral_long_short")}
     min_views = cfg["long_min_views"] if kind == "long" else cfg["short_min_views"]
     now = time.time()
@@ -1314,7 +1329,8 @@ def _run_viral_long_short(channel, video, slot, run_id, dry_run, result):
     kind = _slot_kind(channel, slot)
     fmt = "longform" if kind == "long" else "short"
 
-    local_file = _download_with_retry(channel, video, dry_run)
+    chosen_file = video.get("file")                     # smart_choice has downloaded its winner already
+    local_file = Path(chosen_file) if chosen_file and Path(chosen_file).exists() else _download_with_retry(channel, video, dry_run)
     if local_file is None:
         _handle_download_failure(channel, video, "Download failed after retries", format_type=fmt)
         db.finish_run(run_id, "failed", error_message="Download failed")
@@ -1336,7 +1352,10 @@ def _run_viral_long_short(channel, video, slot, run_id, dry_run, result):
         if not _kind_ok(kind, dur, _viral_cfg(channel), float(channel.get("shorts_max_seconds", 180))):
             return _skip(f"length {float(dur):.0f}s does not fit the {kind} slot")
         lang = channel.get("ai_longform_metadata")
-        transcript = None
+        transcript = video.get("speech") if kind == "short" else None
+        niche = channel.get("ai_niche")
+        if video.get("note"):
+            niche = f"{niche}\nEDITOR'S NOTE FOR THIS CLIP (true, use it for the title): {video['note']}"
         if kind == "long" and channel.get("ai_meta_transcript"):
             # what she says is the truth about the story (owner rules for Caitlin's long titles)
             try:
@@ -1348,7 +1367,7 @@ def _run_viral_long_short(channel, video, slot, run_id, dry_run, result):
             from . import ai_metadata
             try:
                 meta = ai_metadata.write(local_file, video.get("title") or "", lang, channel_id, video["id"],
-                                         db._get_db_path(), niche=channel.get("ai_niche"), kind=kind,
+                                         db._get_db_path(), niche=niche, kind=kind,
                                          transcript=transcript, skip_rules=channel.get("ai_skip_rules"))
             except ai_metadata.ClaudeUnavailable as exc:
                 # owner 2026-12-19: no upload without Claude's supervision; the retry job tries again
@@ -1362,7 +1381,8 @@ def _run_viral_long_short(channel, video, slot, run_id, dry_run, result):
             if meta and meta.get("is_ad"):
                 logger.info("[%s] Claude says %s is an advert - skipping it", channel_id, video["id"])
                 return _skip("advert / sponsored clip (Claude)")
-            if meta and not meta.get("worth_uploading", True):
+            # a smart pick was already compared with other clips: here only the advert check counts
+            if meta and not meta.get("worth_uploading", True) and not video.get("smart"):
                 logger.info("[%s] Claude passes on %s: %s", channel_id, video["id"], meta.get("why"))
                 return _skip(f"Claude: not worth uploading - {meta.get('why', '')[:150]}")
             if meta:

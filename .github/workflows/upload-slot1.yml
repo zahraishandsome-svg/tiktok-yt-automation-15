@@ -4,6 +4,7 @@ on:
   workflow_dispatch:
     inputs:
       dry_run: {description: "Dry run (no actual upload)", required: false, default: "false"}
+      ignore_planned: {description: "Dry run only: look past next_clips and compare", required: false, default: "false"}
 
 concurrency:
   group: channel_5-data        # long + Shorts runs share the DB: one at a time
@@ -35,6 +36,8 @@ jobs:
           # neither -> nothing is uploaded (owner 2026-12-19)
           ANTHROPIC_API_KEY: ${{ secrets.ANTHROPIC_API_KEY }}
           CLAUDE_CODE_OAUTH_TOKEN: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          YT_API_KEY: ${{ secrets.YT_API_KEY }}      # live views of our own uploads, for the choice (smart_choice.py)
+          IGNORE_PLANNED: ${{ github.event.inputs.ignore_planned }}
         run: python run.py --slot 1 --channel channel_5
       - name: AI thumbnail for the new long video
         if: always()
