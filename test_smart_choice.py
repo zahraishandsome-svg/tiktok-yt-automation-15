@@ -114,6 +114,14 @@ class T(unittest.TestCase):
         self.assertFalse(sc.rejected((0, 1, 20, ago(50)), now)); self.assertTrue(sc.rejected((0, 0, 90, ago(10)), now))
         self.assertFalse(sc.rejected((0, 1, 60, ago(1)), now)); self.assertFalse(sc.rejected(None))
 
+    def test_known_good_clip_gets_into_the_group(self):
+        con = sc._con(); now = datetime.utcnow().isoformat()
+        with con:
+            con.execute("INSERT INTO smart_verdicts VALUES ('c','7',0,1,90,'good',0,?)", (now,))
+            con.execute("INSERT INTO smart_verdicts VALUES ('c','1',0,1,36,'meh',0,?)", (now,))
+        self.pick([clip(1, 5_000_000), clip(2), clip(3), clip(4), clip(7, 100_000)])
+        self.assertIn("7", self.asked[0]); self.assertNotIn("1", self.asked[0])
+
     def test_prior(self):
         self.assertGreater(sc.prior(clip(1, 3_000_000), "short"), sc.prior(clip(2, 100_000), "short"))
         self.assertGreater(sc.prior(clip(1, secs=20), "short"), sc.prior(clip(2, secs=170), "short"))

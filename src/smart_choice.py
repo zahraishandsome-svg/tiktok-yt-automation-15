@@ -62,6 +62,11 @@ def prior(c: dict, kind: str) -> float:
         + 0.176 * math.log10(shares + 0.1) + fresh
 
 
+def order(c: dict, kind: str, v: Optional[tuple]) -> float:
+    """Who gets into today's comparison: the clips that scored best in an earlier comparison, and new ones (counted as 60)."""
+    return W_PRIOR * prior(c, kind) + W_SCORE * (v[2] if v and v[2] is not None else 60)
+
+
 def used_up(rows: List[tuple]) -> bool:
     """rows = (status, error_message) of one clip in posted_videos. True = never offer it again."""
     for status, err in rows:
@@ -216,6 +221,16 @@ def ask(channel: dict, kind: str, group: List[dict], results: str) -> List[dict]
     return sorted(good, key=lambda c: -c["rank"])
 
 
+def save(con: sqlite3.Connection, cid: str, slot: int, group: List[dict]) -> None:
+    with con:
+        for c in group:
+            v = c.get("verdict")
+            if v:
+                con.execute("INSERT OR REPLACE INTO smart_verdicts VALUES (?,?,?,?,?,?,?,?)",
+                            (cid, c["id"], int(v["is_ad"]), int(v["ok_for_channel"]), v["viral_score"],
+                             (v["ad_reason"] if v["is_ad"] else v["why"])[:300], slot, datetime.utcnow().isoformat()))
+
+
 # ── the choice ────────────────────────────────────────────────────────────────
 def pick(channel: Dict[str, Any], slot: int, kind: str, pool: List[dict], fits, is_ad_caption,
          exclude_ids: set) -> Optional[Dict[str, Any]]:
@@ -251,7 +266,7 @@ def pick(channel: Dict[str, Any], slot: int, kind: str, pool: List[dict], fits, 
                                                  "WHERE channel_id=?", (cid,))}
         cands = [c for c in pool if c["id"] not in exclude_ids and fits(c) and not used_up(rows.get(c["id"], []))
                  and not rejected(seen.get(c["id"])) and not is_ad_caption(f"{c.get('title') or ''} {c.get('description') or ''}")]
-        cands.sort(key=lambda c: -prior(c, kind))
+        cands.sort(key=lambda c: -order(c, kind, seen.get(c["id"])))
         want = int(channel.get("smart_candidates", 8)) if kind == "short" else int(channel.get("smart_candidates_long", 5))
         logger.info("[%s] slot %d (%s): Claude chooses, %d clips allowed", cid, slot, kind, len(cands))
         results, weak = _results(channel), []
@@ -273,13 +288,7 @@ def pick(channel: Dict[str, Any], slot: int, kind: str, pool: List[dict], fits, 
             except RuntimeError as exc:
                 raise RuntimeError(f"Claude unavailable - no upload without AI supervision: {str(exc)[:200]}") from exc
             if not dry:
-                with con:
-                    for c in group:
-                        v = c.get("verdict")
-                        if v:
-                            con.execute("INSERT OR REPLACE INTO smart_verdicts VALUES (?,?,?,?,?,?,?,?)",
-                                        (cid, c["id"], int(v["is_ad"]), int(v["ok_for_channel"]), v["viral_score"],
-                                         (v["ad_reason"] if v["is_ad"] else v["why"])[:300], slot, datetime.utcnow().isoformat()))
+                save(con, cid, slot, group)
             strong = [c for c in ranked if c["verdict"]["viral_score"] >= MIN_SCORE]
             weak += [c for c in ranked if c not in strong]
             keep = strong[0]["id"] if strong else None
